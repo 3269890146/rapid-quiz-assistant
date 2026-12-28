@@ -125,7 +125,7 @@ try {
         return
     }
     if (-not ($Demo -or $Ocr)) {
-        Write-Host '巴哈抢车号  |  规则查阅与长图切片' -ForegroundColor Cyan
+        Write-Host '截图极速答题助手  |  资料检索与长图切片' -ForegroundColor Cyan
         Write-Host '把 PDF 或长截图直接拖到「开始.cmd」上即可导入或切图。'
         Write-Host '1  试跑自编练习题（不需要 PDF）'
         Write-Host '2  从剪贴板读取长图并切片'
