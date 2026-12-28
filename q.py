@@ -5,7 +5,7 @@
 """
 import re
 import sys
-from rulebook import read_pages
+from rulebook import is_reference_page, read_pages
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -51,7 +51,7 @@ def _build_section_timeline(flat_pages):
     """
     按页码与字符偏移单调扫描正文二级章（A.1..F.2），构建每页起始章及页内切换点。
     特性：
-      - 跳过封面/前言/修订摘要/目录（P1-P11），无法可靠判定时不猜章节；
+      - 目录和修订摘要中的条款号不作为章节切换依据；
       - 严格单调防噪，忽略正文内部交叉引用（如 P192 提及 B.4.2.4 / D.8.10 不会破坏 F.1 归属）。
     """
     page_init_sec = {}
@@ -59,7 +59,7 @@ def _build_section_timeline(flat_pages):
     cur = None  # (chap_idx, sec_num, sec_str)
 
     for pno in sorted(flat_pages.keys()):
-        if pno <= 11:
+        if is_reference_page(flat_pages[pno]):
             continue
         flat = flat_pages[pno]
         page_init_sec[pno] = cur[2] if cur is not None else ""
@@ -120,7 +120,7 @@ def _build_section_timeline(flat_pages):
 
 def _resolve_section_tag(page_init_sec, page_events, pno: int, anchor_offsets) -> str:
     """根据实际命中锚点偏移（而非整页首条或续页下章）解析紧凑适用章节标签；无法可靠判定时返回空串不猜章节。"""
-    if pno <= 11 or pno not in page_init_sec:
+    if pno not in page_init_sec:
         return ""
     init_sec = page_init_sec.get(pno, "")
     events = page_events.get(pno, ())
@@ -269,14 +269,12 @@ def search_rule_id(rule_id: str):
     pat = _compile_rule_id_pattern(rid)
     matched = []
     for pno, content in pages.items():
-        if 9 <= pno <= 11:
-            continue
         flat = _clean_flat(content)
         best_sc = -1
         for m in pat.finditer(flat):
             prefix = flat[max(0, m.start() - 24):m.start()]
             suffix = flat[m.end():m.end() + 14]
-            if pno == 8:
+            if is_reference_page(flat):
                 sc = 30
             elif _REF_PREFIX_RE.search(prefix) or _REF_SUFFIX_RE.search(suffix):
                 sc = 50
@@ -299,7 +297,7 @@ def format_multi_brief_search(queries, radius=95, max_total_bytes=MAX_BRIEF_BYTE
     """
     防截断极简批查核心逻辑（返回最终严格 <= max_total_bytes 的 UTF-8 字符串）：
     1. 进程内单次加载并缓存标准化全书与原文偏移映射（支持 150分==150 分、5秒==5 秒）；
-    2. 条款号加严格前后边界且正文标题优先于交叉引用与 P8 修订摘要；
+    2. 条款号加严格前后边界且正文标题优先于交叉引用与疑似目录、修订摘要；
     3. 常规条款命中靠页尾（距页尾 <260 字）自动无缝续接下一页开头 320 字（解决 B.2.10.3 跨页断句）；
     4. 严格按最终编码字节（含所有换行与未返回查询列表）控 <= max_total_bytes，绝不越界。
     """
@@ -319,13 +317,11 @@ def format_multi_brief_search(queries, radius=95, max_total_bytes=MAX_BRIEF_BYTE
     if not clean_qs:
         return "[错误] 批查参数无效，请提供至少一个有效关键词或条款号。\n"
 
-    # 进程内单次标准化缓存（跳过真正的目录页 P9–P11，保留 P7 简介与 P8 修订摘要）
+    # 缓存全书，不因页码排除正文。辅助页只降权，仍可查到独有内容。
     flat_pages = {}
     norm_pages = {}
     map_pages = {}
     for pno, content in pages.items():
-        if 9 <= pno <= 11:
-            continue
         flat = _clean_flat(content)
         norm_s, pos_map = _normalize_text_with_map(flat)
         flat_pages[pno] = flat
@@ -358,7 +354,7 @@ def format_multi_brief_search(queries, radius=95, max_total_bytes=MAX_BRIEF_BYTE
                 for m in pat.finditer(flat):
                     prefix = flat[max(0, m.start() - 24):m.start()]
                     suffix = flat[m.end():m.end() + 14]
-                    if pno == 8:
+                    if is_reference_page(flat):
                         sc = 30
                     elif _REF_PREFIX_RE.search(prefix) or _REF_SUFFIX_RE.search(suffix):
                         sc = 50
@@ -427,9 +423,9 @@ def format_multi_brief_search(queries, radius=95, max_total_bytes=MAX_BRIEF_BYTE
                     if len(snips) >= 3:
                         break
                 if snips:
-                    # 修订摘要页 P8 降权，确保正文优先展示；但查专有修订词时仍可命中
+                    # 疑似目录与修订摘要降权，确保正文优先展示；但查专有修订词时仍可命中
                     sc = sum(norm_s.count(nk) for nk in norm_kws) + len(snips) * 5
-                    if pno == 8:
+                    if is_reference_page(flat):
                         sc = max(1, sc // 3)
                     sec_tag = _resolve_section_tag(page_init_sec, page_events, pno, full_match_anchors or anchors)
                     hits.append((sc, pno, sec_tag, " | ".join(snips)))

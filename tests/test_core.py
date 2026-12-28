@@ -1,5 +1,6 @@
 """只使用自编练习及临时数据测试查条、页码、公式判零和切片保护，不需要比赛资料。"""
 import importlib.util
+from unittest.mock import patch
 import os
 import subprocess
 import sys
@@ -36,6 +37,25 @@ class RuleTests(unittest.TestCase):
         self.assertIn("[PDF P14][B.4氢车]", out)
         self.assertIn("[接P15]", out)
         self.assertIn("[PDF P15]", out)
+
+    def test_early_pages_are_searchable(self):
+        """新资料第 9～11 页可能全是正文，批查、章标和条款精查都要覆盖。"""
+        for n in (9, 10, 11):
+            pages = {n - 1: "A 竞赛通则 A.1 练习", n: "B 技术要求 B.1 说明 B.2 说明 B.3 说明 B.4.1.7 绿色编号 25 mm"}
+            out = q.format_multi_brief_search(["B.4.1.7", "绿色+25mm"], pages=pages)
+            self.assertEqual(out.count(f"[PDF P{n}]"), 2)
+            self.assertIn("[B.4氢车]", out)
+            with patch.object(q, "load_pages", return_value=pages), patch("builtins.print") as show:
+                q.search_rule_id("B.4.1.7")
+                show.assert_any_call(pages[n])
+
+    def test_contents_rank_below_body(self):
+        """目录位置可以变化，保留目录独有命中，同时优先展示正文。"""
+        pages = {2: "目录 B.4.1.7 索引词 ....... 8 另一项 ....... 12 末项 ....... 13",
+                 8: "B.4.1.7 实际要求"}
+        out = q.format_multi_brief_search(["B.4.1.7", "索引词"], pages=pages)
+        self.assertLess(out.index("[PDF P8]"), out.index("[PDF P2]"))
+        self.assertIn("索引词", out)
 
     def test_short_budget(self):
         pages = {12: "A 竞赛通则 A.1 工具箱" + "蓝" * 600, 13: "A.2 数量" + "灰" * 600}
@@ -105,6 +125,19 @@ class SliceTests(unittest.TestCase):
 @unittest.skipUnless(importlib.util.find_spec("cv2"), "未安装可选的 OCR 依赖")
 class OcrTests(unittest.TestCase):
     """对易混淆的数字和否定词做保护性检查。"""
+
+    def test_ocr_evidence_on_early_pages(self):
+        """预检词频、排序与最终摘录都不能丢掉第 9～11 页的唯一证据。"""
+        import ocr_prep
+        for n in (9, 10, 11):
+            pages = {1: "封面", n: "报名截止时间为正午"}
+            terms = {"报名截止": 5}
+            df = ocr_prep.build_df_cache(pages, [], terms_list=[terms])
+            self.assertEqual(df["报名截止"], 1)
+            hits = ocr_prep.rank_pages_for_question({}, pages, df, len(pages), terms=terms)
+            self.assertEqual(hits[0][1], n)
+            snippets = ocr_prep.retrieve_snippets_for_question({}, pages, df, len(pages), precomputed_scored=hits)
+            self.assertIn("正午", snippets[0][1])
 
     def test_conflicts(self):
         import ocr_prep

@@ -12,6 +12,12 @@ INDEX = ROOT / "data" / "rules.json"
 DEMO = ROOT / "examples" / "practice.txt"
 
 
+def is_reference_page(text):
+    """依据多条点线页码或修订摘要标题识别辅助页。只作排序提示，不排除命中。"""
+    return ("修订摘要" in text[:100] or
+            len(re.findall(r"[.．…]{4,}\s*(?:[0-9]+|[IVX]+)", text)) >= 3)
+
+
 def clean_page(text):
     """合并被排版拆开的中文词，保留标题、数字和段落边界，避免 1 和 2 拼成 12。"""
     text = re.sub(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])", "", text)
@@ -71,7 +77,7 @@ def main():
         raise SystemExit(f"导入失败，未更新索引。{exc}") from exc
     print(f"导入完成，共 {count} 页，SHA-256 前 12 位 {sha[:12]}。")
     if count != 229:
-        print("页数与 2027 V1.0 答题版不同，目录过滤和章节定位可能不适用。")
+        print("已按实际页数索引。章节标签适用于特定规则版式，请以原文为准。")
     if incomplete:
         print(f"{incomplete} 页存在无法提取的字符，公式、图表和上下标请以原 PDF 为准。")
 

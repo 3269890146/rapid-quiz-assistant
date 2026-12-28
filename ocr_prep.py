@@ -9,7 +9,7 @@
   4. 利用文档频次加权检索为每道题自动附上 2027 规则最相关原文条款，
      输出紧凑、按字节控制大小的 slices/bundle.txt，保留原图切片以便核对。
 """
-from rulebook import read_pages
+from rulebook import is_reference_page, read_pages
 import concurrent.futures
 import glob
 import math
@@ -1345,7 +1345,7 @@ def extract_query_terms(q):
 
 
 def build_df_cache(pages, all_questions, terms_list=None, page_lows=None):
-    """仅为本批题目用到的候选词计算全书文档频次（仅排除真正目录页 P9–P11，并支持复用预提取词与小写页文本）。"""
+    """仅为本批题目用到的候选词计算全书文档频次（覆盖所有页，复用预提取词与小写页文本）。"""
     cand = set()
     if terms_list is None:
         terms_list = [extract_query_terms(q) for q in all_questions]
@@ -1354,8 +1354,6 @@ def build_df_cache(pages, all_questions, terms_list=None, page_lows=None):
             cand.add(t.lower())
     df_map = {t: 0 for t in cand}
     for pno, content in pages.items():
-        if 9 <= pno <= 11:
-            continue
         low = page_lows[pno] if page_lows is not None else content.lower()
         for t in cand:
             if t in low:
@@ -1371,7 +1369,7 @@ def _strip_page_header(text: str) -> str:
 
 
 def rank_pages_for_question(q, pages, df_map, total_pages, terms=None, page_lows=None):
-    """按原基准 IDF 加权算法对全书页面打分排名（与原版保持完全一致的排序口径，并支持缓存复用）。"""
+    """按 IDF 对全书打分，辅助页保留命中但降低优先级。"""
     if terms is None:
         terms = extract_query_terms(q)
     if not terms:
@@ -1389,8 +1387,6 @@ def rank_pages_for_question(q, pages, df_map, total_pages, terms=None, page_lows
 
     scored_pages = []
     for pno, content in pages.items():
-        if 9 <= pno <= 11:
-            continue
         low = page_lows[pno] if page_lows is not None else content.lower()
         sc = 0.0
         hit_terms = []
@@ -1399,6 +1395,8 @@ def rank_pages_for_question(q, pages, df_map, total_pages, terms=None, page_lows
                 sc += wt
                 hit_terms.append((t, tl, wt))
         if sc > 0:
+            if is_reference_page(content):
+                sc /= 3
             scored_pages.append((sc, pno, hit_terms))
     scored_pages.sort(key=lambda x: -x[0])
     return scored_pages
