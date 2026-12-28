@@ -4,7 +4,7 @@
 
 拿到几十道题后，先把整卷切成清晰的图片，再用本机 OCR 整理题目，批量查阅规则、讲义或题库。AI 给出带出处的候选答案，队员按原题号核对漏题、选项顺序和争议项。整套流程的目标是在规定时间内答对更多题。
 
-**[跳到详细教程](#tutorial)** · **[直接复制答题提示词](docs/AI.md)** · [下载 Windows 使用包](https://github.com/3269890146/baja-qiang-che-hao/releases/latest/download/baja-windows.zip) · [发布页](https://github.com/3269890146/baja-qiang-che-hao/releases/latest) · [详细命令](docs/原理与命令.md)
+**[跳到详细教程](#tutorial)** · **[直接复制答题提示词](docs/AI.md)** · [下载 Windows 使用包](https://github.com/3269890146/rapid-quiz-assistant/releases/latest/download/rapid-quiz-assistant-windows.zip) · [发布页](https://github.com/3269890146/rapid-quiz-assistant/releases/latest) · [详细命令](docs/原理与命令.md)
 
 | 比赛怎么计分 | 时间优先花在哪里 |
 | --- | --- |
@@ -122,7 +122,7 @@ AC｜第 7 题·报名条件·多选｜竞赛手册第 4 页｜⚠️ 待核 C�
 
 **需要 AI 帮忙部署？** 把下面这句话发给 DeepSeek、豆包或其他 AI 助手。
 
-> 请阅读 https://github.com/3269890146/baja-qiang-che-hao 的 README 和启动脚本。先确认电脑环境、安装位置、比赛计分方式和允许使用的资料，再帮我下载 Windows 包并在本地部署。用我的练习题演示截图、切片、检索、双窗口复核和分批核对题号，教我分别记录用时和正确率。不能直接操作电脑时，请一次只指导一步。
+> 请阅读 https://github.com/3269890146/rapid-quiz-assistant 的 README 和启动脚本。先确认电脑环境、安装位置、比赛计分方式和允许使用的资料，再帮我下载 Windows 包并在本地部署。用我的练习题演示截图、切片、检索、双窗口复核和分批核对题号，教我分别记录用时和正确率。不能直接操作电脑时，请一次只指导一步。
 
 [单独打开实操教程](docs/实操教程.md) · [单独打开三套提示词](docs/AI.md)
 
@@ -150,8 +150,8 @@ AC｜第 7 题·报名条件·多选｜竞赛手册第 4 页｜⚠️ 待核 C�
 
 ## 1　下载后，先确认能切图
 
-1. 打开 [Releases](https://github.com/3269890146/baja-qiang-che-hao/releases/latest)，展开 **Assets**，点 `baja-windows.zip`。GitHub 自动生成的 Source code 包里只有源文件，离线 HTML 教程在 Windows 包里。
-2. 右键 ZIP → 全部解压，选择可写目录，例如 `D:\Quiz`。进入 `baja-qiang-che-hao`，确认能同时看到 `开始.cmd`、`baja.ps1` 和 `cases`。若隐藏了后缀，在资源管理器的“查看”中打开文件扩展名。
+1. 打开 [Releases](https://github.com/3269890146/rapid-quiz-assistant/releases/latest)，展开 **Assets**，点 `rapid-quiz-assistant-windows.zip`。GitHub 自动生成的 Source code 包里只有源文件，离线 HTML 教程在 Windows 包里。
+2. 右键 ZIP → 全部解压，选择可写目录，例如 `D:\Quiz`。进入 `rapid-quiz-assistant`，确认能同时看到 `开始.cmd`、`baja.ps1` 和 `cases`。若隐藏了后缀，在资源管理器的“查看”中打开文件扩展名。
 3. 双击 `使用教程.html` 离线阅读。双击 `开始.cmd`，让菜单保持打开。在资源管理器中选中自己的练习卷图片，按 `Ctrl + C`。用 `Alt + Tab` 切回菜单，输入 **2** 并回车。
 4. 在项目目录打开 `slices`，查看 `manifest.txt` 和编号 PNG。第一张应能看到首题，最后一张应保留末题全部选项。短图可能只有一张，长图的切片数量随尺寸变化。此时还未生成 OCR 题包。
 
