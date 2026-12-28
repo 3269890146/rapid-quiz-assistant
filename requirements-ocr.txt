@@ -1,0 +1,10 @@
+# 可选的 Windows 识图后端。RapidOCR 须在此文件安装后单独装，详见 README。
+onnxruntime-directml==1.24.4
+opencv-python>=4.8,<6
+numpy>=1.24,<3
+pyclipper>=1.2
+shapely>=1.7.1,!=2.0.4
+PyYAML
+pillow
+six>=1.15
+tqdm
